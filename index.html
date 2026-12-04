@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rumo aos 70">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Rumo aos 70</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: treinador direto, sem enrolação — ficha de academia de bolso
+   IDEA: a ficha de treino carimbada presa no espelho, com o calendário riscado ao lado
+   PICTURE: peso atual enorme + régua 86→70; na Evolução, o calendário pintado dia a dia
+   COLOUR and TYPE: branco, tinta preta, laranja de carimbo; Barlow Condensed + Barlow
+   LAYOUT: coluna única de celular, abas fixas embaixo, alvos grandes */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f2f2f0);--mut:light-dark(#6b6b6b,#9a9a96);--line:light-dark(#e4e4e0,#2a2a2a);--card:light-dark(#f6f5f2,#1b1b1b);--acc:#ff5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:30px;margin:28px 0 10px}h3{font-size:21px;font-weight:600;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.mut{color:var(--mut);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{border-top:6px solid var(--ink);padding-top:12px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.date{font-family:"Barlow Condensed";font-size:20px;font-weight:600}
+.big{font-size:clamp(76px,24vw,124px);letter-spacing:-2px}
+.big small{font-size:.32em;letter-spacing:0;margin-left:4px}
+.ruler{position:relative;height:54px;margin:4px 0}
+.ruler .track{position:absolute;left:0;right:0;top:18px;height:10px;background:var(--line);border-radius:5px}
+.ruler .fill{position:absolute;left:0;top:18px;height:10px;background:var(--acc);border-radius:5px;transition:width .8s}
+.ruler .tick{position:absolute;top:32px;white-space:nowrap;font-size:13px;color:var(--mut);transform:translateX(-50%)}
+.ruler .tick:first-of-type{transform:none}.ruler .tick.end{transform:translateX(-100%)}
+.ruler .pin{position:absolute;top:8px;width:4px;height:30px;background:var(--ink);transform:translateX(-50%);border-radius:2px;transition:left .8s}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border-radius:10px;padding:10px}
+.stat b{display:block;font-family:"Barlow Condensed";font-size:26px;line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+</style>
+<div class="wrap">
+<header class="hero">
+  <div class="hrow"><h1 style="font-size:34px">Rumo aos 70</h1><span class="date" id="hoje-data"></span></div>
+  <div class="big" id="peso-atual">86<small>kg</small></div>
+  <div class="ruler"><div class="track"></div><div class="fill" id="fill"></div><div class="pin" id="pin"></div>
+    <span class="tick" style="left:0">86 kg</span><span class="tick" style="left:50%">78</span><span class="tick end" style="left:100%">70 kg</span></div>
+  <div class="stats">
+    <div class="stat"><b id="st-falta">16 kg</b><span>faltam</span></div>
+    <div class="stat"><b id="st-seq">0</b><span>dias seguidos</span></div>
+    <div class="stat"><b id="st-meta">jun/27</b><span>previsão</span></div>
+  </div>
+</header>
+
+<style>
+.tab{display:none}.tab.on{display:block}
+.dnav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px;margin-top:18px}
+.dnav h2{margin:0;text-align:center;font-size:28px}
+.dnav button{height:48px;border:2px solid var(--ink);border-radius:10px;background:none;font-size:22px;cursor:pointer}
+.dnav button:disabled{opacity:.2}
+.sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.sc div{font-size:13px;color:var(--mut)}
+.sc b{display:block;font-family:"Barlow Condensed";font-size:22px;color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.blk{border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
+.blk>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--card)}
+.tag{font-family:"Barlow Condensed";font-weight:600;font-size:14px;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.tag.o{background:var(--acc);color:#fff}
+.chk{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.chk:first-of-type{border-top:0}
+.box{flex:none;width:28px;height:28px;border:2.5px solid var(--ink);border-radius:7px;display:grid;place-items:center;transition:background .15s}
+.chk.done .box{background:var(--acc);border-color:var(--acc)}
+.chk.done .box::after{content:"";width:8px;height:14px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
+.chk.done .t{text-decoration:line-through;color:var(--mut)}
+.chk .t{flex:1}.chk .q{font-family:"Barlow Condensed";font-weight:600;font-size:18px;white-space:nowrap}
+.chips{display:flex;gap:6px;padding:10px 14px 0}
+.chip{min-width:44px;min-height:40px;border:2px solid var(--ink);border-radius:8px;background:none;font-family:"Barlow Condensed";font-weight:600;font-size:18px;cursor:pointer}
+.chip.sel{background:var(--ink);color:var(--bg)}
+.meal-t{padding:8px 14px 12px;font-size:15px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details ol{padding-left:20px;margin:8px 0 0}
+</style>
+<main>
+<section class="tab on" id="t-hoje">
+  <div class="dnav"><button id="d-prev" aria-label="Dia anterior">‹</button><h2 id="d-tit">Hoje</h2><button id="d-next" aria-label="Próximo dia">›</button></div>
+  <div class="sc" id="d-sc"></div>
+  <div id="hoje"></div>
+  <details>
+    <summary>Colocar na tela inicial do celular</summary>
+    <ol>
+      <li><b>iPhone (Safari):</b> Compartilhar (quadrado com seta) → <b>Adicionar à Tela de Início</b>.</li>
+      <li><b>Android (Chrome):</b> menu ⋮ → <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>).</li>
+    </ol>
+    <p class="mut">Tudo o que você marca fica salvo no próprio celular. Use sempre o mesmo atalho e faça um backup de vez em quando (aba Evolução).</p>
+  </details>
+</section>
+
+<style>
+.week{display:grid;gap:6px;margin-top:6px}
+.day{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--card);font-size:15px}
+.day.now{outline:3px solid var(--acc)}
+.day b{font-family:"Barlow Condensed";font-size:20px}
+.ex{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0}
+.ex span:last-child{font-family:"Barlow Condensed";font-weight:600;font-size:18px;white-space:nowrap}
+.steps{display:grid;gap:8px;margin-top:8px}
+.step{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:10px 12px;background:var(--card);border-radius:10px;font-size:15px}
+.step b{font-family:"Barlow Condensed";font-size:18px}
+</style>
+<section class="tab" id="t-treino">
+  <h2>Sua semana</h2>
+  <div class="mut">Manhã ~15 min · Noite ~8 min · caminhe todo dia</div>
+  <div class="week" id="semana"></div>
+  <h2>Progressão</h2>
+  <div class="steps">
+    <div class="step"><b>Sem. 1–2</b><span>2 séries em cada exercício de A e B. Só criar o hábito.</span></div>
+    <div class="step"><b>Sem. 3–6</b><span>3 séries. Descanso de 45–60 s entre séries.</span></div>
+    <div class="step"><b>Sem. 7+</b><span>Agachamento 20, prancha 45–60 s, flexão no chão, agachamento búlgaro, burpee no cardio.</span></div>
+  </div>
+  <h2>Os treinos</h2>
+  <div id="fichas"></div>
+  <p class="mut">Na flexão, comece apoiando as mãos na mesa ou os joelhos no chão. Remada: mochila cheia de livros ou garrafas.</p>
+</section>
+
+<style>
+.opt{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}
+.opt:first-of-type{border-top:0}
+.opt b{font-family:"Barlow Condensed";font-size:20px;color:var(--acc)}
+.rules{display:grid;gap:8px;margin-top:8px}
+.rule{padding:12px 14px;border-radius:10px;background:var(--card);font-size:15px}
+.rule b{display:block;font-family:"Barlow Condensed";font-size:19px}
+</style>
+<section class="tab" id="t-comida">
+  <h2>Cardápio</h2>
+  <div class="mut">Uma opção de cada refeição. Qualquer combinação dá ~1.950 kcal e ~150 g de proteína.</div>
+  <div id="cardapio"></div>
+  <div class="rules">
+    <div class="rule"><b>Livre</b>Café sem açúcar, chá, água com gás, refrigerante zero com moderação, salada, pepino e tomate.</div>
+    <div class="rule"><b>Corte</b>Refrigerante, suco (mesmo natural), cerveja, salgados, doces, beliscos e biscoitos.</div>
+    <div class="rule"><b>Refeição livre</b>1 por semana — uma refeição, não o dia inteiro.</div>
+    <div class="rule"><b>Domingo: 1 hora de preparo</b>Grelhe todo o frango, cozinhe arroz e feijão, cozinhe 10 ovos e lave a salada.</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Mercado da semana</h2><button class="btn" id="mk-reset">Limpar</button></div>
+  <div class="mut" id="mk-count"></div>
+  <div id="mercado"></div>
+</section>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.kpi div{background:var(--card);border-radius:12px;padding:12px}
+.kpi b{display:block;font-family:"Barlow Condensed";font-size:40px;line-height:1}
+.kpi span{font-size:13px;color:var(--mut)}
+.seg{display:flex;gap:6px;margin-top:4px}
+.seg button{flex:1;min-height:40px;border:2px solid var(--ink);border-radius:8px;background:none;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.cal-m{font-family:"Barlow Condensed";font-weight:600;font-size:20px;margin:14px 0 6px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:12px;color:var(--mut);text-align:center}
+.cal button{aspect-ratio:1;border:0;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--acc) calc(var(--p)*1%),var(--card));color:var(--ink)}
+.cal button.hi{color:#fff}
+.cal button.miss{background:var(--card);box-shadow:inset 0 0 0 2px var(--line);color:var(--mut)}
+.cal button.fut{background:none;color:var(--line);cursor:default}
+.cal button.sel{outline:3px solid var(--ink);outline-offset:1px}
+.cal-leg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:8px}
+.cal-leg i{width:16px;height:16px;border-radius:4px;display:inline-block}
+.det{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--card)}
+.det .r{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.det .r b{text-align:right;font-family:"Barlow Condensed";font-size:18px}
+.wk{display:grid;gap:10px;margin-top:8px}
+.wk>div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:center}
+.wk .l{font-size:14px;line-height:1.2}.wk .l span{display:block;font-size:12px;color:var(--mut)}
+.wk .b{display:grid;gap:4px}
+.wk .b div{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:12px}
+.wk .b em{font-style:normal;text-align:right;font-weight:600}
+.wk .bar i.d{background:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:none;font-weight:600;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:end;margin-top:8px}
+.form label{font-size:13px;color:var(--mut);display:grid;gap:2px}
+.form input{min-height:44px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig{position:relative;height:250px;margin-top:16px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:4px}
+.leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:var(--acc)}
+.leg i.d{background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 7px)}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap}
+.del{border:0;background:none;color:var(--mut);min-width:44px;min-height:36px;cursor:pointer;font-size:18px}
+textarea{width:100%;min-height:90px;font-size:14px;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+<section class="tab" id="t-evo">
+  <h2>Evolução</h2>
+  <div class="seg" id="per"><button data-p="7">7 dias</button><button data-p="30">30 dias</button><button data-p="0" class="on">Tudo</button></div>
+  <div class="kpi">
+    <div><b id="k-tr">0%</b><span>treino cumprido</span></div>
+    <div><b id="k-di">0%</b><span>dieta cumprida</span></div>
+    <div><b id="k-ha">0%</b><span>hábitos cumpridos</span></div>
+    <div><b id="k-dias">0/0</b><span>dias com treino completo</span></div>
+  </div>
+
+  <h2>Calendário</h2>
+  <div class="mut">Toque num dia para ver o que fez. Quanto mais laranja, mais cumprido.</div>
+  <div id="cal"></div>
+  <div class="cal-leg"><i style="box-shadow:inset 0 0 0 2px var(--line)"></i>nada <i style="background:color-mix(in srgb,var(--acc) 35%,var(--card))"></i>parcial <i style="background:var(--acc)"></i>completo</div>
+  <div class="det" id="det"></div>
+
+  <h2>Por semana</h2>
+  <div class="leg"><span><i></i>treino</span><span><i style="background:var(--ink)"></i>dieta</span></div>
+  <div class="wk" id="wk"></div>
+
+  <h2>Peso</h2>
+  <div class="mut">1 a 2 vezes por semana, sempre em jejum. Olhe a tendência, não o dia.</div>
+  <form class="form" id="f-peso">
+    <label>Peso (kg)<input id="in-kg" type="text" inputmode="decimal" required placeholder="85,4"></label>
+    <label>Data<input id="in-dt" type="date" required></label>
+    <button class="btn p" type="submit">Salvar</button>
+  </form>
+  <div class="fig"><svg id="graf" aria-label="Gráfico do peso contra a previsão"></svg></div>
+  <div class="leg"><span><i></i>seu peso</span><span><i class="d"></i>previsão (−0,6 kg/semana)</span></div>
+  <table><thead><tr><th>Meta</th><th class="n">Previsão</th><th class="n">Status</th></tr></thead><tbody id="marcos"></tbody></table>
+  <h2>Histórico de peso</h2>
+  <table><thead><tr><th>Data</th><th class="n">Peso</th><th class="n">Variação</th><th></th></tr></thead><tbody id="hist"></tbody></table>
+
+  <details>
+    <summary>Backup dos dados</summary>
+    <p class="mut">Seus dados ficam só neste celular. Copie o backup e guarde (WhatsApp para você mesmo, e-mail, notas). Para restaurar, cole aqui.</p>
+    <div class="row"><button class="btn p" id="bk-copy">Copiar backup</button><button class="btn" id="bk-load">Restaurar</button></div>
+    <textarea id="bk-txt" placeholder="Cole o backup aqui para restaurar"></textarea>
+    <div class="mut" id="bk-msg"></div>
+  </details>
+</section>
+</main>
+</div>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--ink);padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));z-index:5}
+nav button{min-height:52px;border:0;background:none;color:var(--bg);opacity:.6;font-family:"Barlow Condensed";font-weight:600;font-size:18px;border-radius:10px;cursor:pointer}
+nav button.on{opacity:1;background:var(--acc);color:#fff}
+</style>
+<nav id="nav">
+  <button data-t="hoje" class="on">Hoje</button><button data-t="treino">Treino</button><button data-t="comida">Comida</button><button data-t="evo">Evolução</button>
+</nav>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const NOW=new Date(),HOJE=ymd(NOW),INI='2026-12-04',INICIO=parse(INI),INI_KG=86,META=70,RITMO=0.6;
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const fmtD=d=>d.getDate()+' '+MESES[d.getMonth()];
+const fmtK=n=>n.toFixed(1).replace('.',',').replace(',0','');
+const semanaDe=s=>Math.max(1,Math.floor((parse(s)-INICIO)/6048e5)+1);
+const pct=x=>Math.round(x*100)+'%';
+
+/* ---------- dados (salvos no aparelho) ---------- */
+const KEY='rumo70';
+let D={dias:{},pesos:[{d:'2026-12-03',kg:86}],mk:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.dias)D=v}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+
+/* ---------- plano ---------- */
+const T={
+ A:{n:'Treino A',s:'Pernas, peito e tríceps',ex:[['Agachamento livre','15'],['Flexão de braço','máx.'],['Afundo alternado','10/perna'],['Mergulho no banco','10'],['Prancha','30 s']]},
+ B:{n:'Treino B',s:'Costas, posterior e glúteo',ex:[['Remada com mochila','12/braço'],['Superman','12'],['Ponte de glúteo','15'],['Agachamento sumô','15'],['Prancha lateral','20 s/lado']]},
+ C:{n:'Cardio',s:'Circuito 30 s de trabalho / 30 s de descanso',r:'4 rodadas',ex:[['Polichinelo','30 s'],['Agachamento com salto','30 s'],['Escalador','30 s'],['Corrida parada','30 s']]},
+ D:{n:'Descanso ativo',s:'Só caminhar',r:'1 vez',ex:[['Caminhada','30–40 min']]},
+ K:{n:'Core',s:'Abdômen leve antes de dormir',r:'2 rodadas',ex:[['Crunch','15'],['Dead bug','10/lado'],['Elevação de pernas','10'],['Prancha','30 s']]},
+ L:{n:'Alongamento',s:'Relaxar antes de dormir',r:'1 vez',ex:[['Pernas e quadril','30 s cada'],['Peito e ombros','30 s cada'],['Costas','30 s cada']]}
+};
+const SEM=[['D',null],['A','K'],['B','L'],['A','K'],['B','L'],['A','K'],['C','L']];
+const roundTxt=(k,s)=>T[k].r||((semanaDe(s)<=2?2:3)+' séries');
+const HAB=[['h0','Água 2,5–3 L','hab'],['h1','7 mil passos ou mais','hab'],['h2','150 g de proteína','dieta'],['h3','Sem refrigerante e doce','dieta'],['h4','Dormir 7 h ou mais','hab']];
+const R=[
+ {id:'cafe',t:'Café da manhã',k:'~400 kcal · 30 g prot.',o:['3 ovos mexidos + tapioca (2 colheres de goma) + café','Shake: 1 dose de whey + 1 banana + 200 ml de leite desnatado + 2 colheres de aveia','Cuscuz (1 xícara pronto) + 2 ovos + 1 fatia de queijo','2 fatias de pão integral + 2 ovos + 1 fatia de queijo + 1 fruta']},
+ {id:'almoco',t:'Almoço',k:'~600 kcal · 45 g prot.',o:['150 g de frango grelhado + 4 colheres de arroz + 1 concha de feijão + salada à vontade','150 g de patinho moído + 150 g de macaxeira ou batata cozida + legumes','150 g de tilápia + 4 colheres de arroz + 1 concha de feijão + salada','Self-service: metade do prato com salada, 1 carne grelhada, 1 porção de carboidrato. Sem fritura e sem refrigerante']},
+ {id:'lanche',t:'Lanche da tarde',k:'~250 kcal · 25 g prot.',o:['1 dose de whey com água + 1 fruta','Iogurte natural + 1 dose de whey + 1 colher de aveia','2 ovos cozidos + 1 fruta','1 fatia de pão integral com atum e 1 colher de requeijão light']},
+ {id:'jantar',t:'Jantar',k:'~500 kcal · 40 g prot.',o:['Omelete de 3 ovos com queijo e tomate + 1 tapioca pequena + salada','150 g de frango desfiado + legumes + 100 g de batata-doce','Rap10 integral com frango ou atum, alface e tomate','Igual ao almoço, com metade do carboidrato']},
+ {id:'ceia',t:'Ceia (opcional)',k:'~150 kcal · não conta no %',o:['Iogurte natural','1 dose de whey com água','2 ovos cozidos']}
+];
+const M=[
+ ['Proteínas',['Peito de frango — 1,5 kg','Patinho moído — 500 g','Filé de tilápia — 500 g','Ovos — 30 (1 bandeja)','Atum em água — 3 latas','Whey protein — 1 kg (dura ~1 mês)','Iogurte natural — 6','Queijo minas ou muçarela — 300 g','Leite desnatado — 2 L','Requeijão light — 1 pote']],
+ ['Carboidratos',['Arroz — 1 kg','Feijão — 1 kg','Flocão de milho — 500 g','Goma de tapioca — 500 g','Batata-doce — 1 kg','Macaxeira — 1 kg','Pão integral — 1 pacote','Aveia em flocos — 250 g','Rap10 integral — 1 pacote']],
+ ['Frutas',['Banana — 1 dúzia','Maçã ou mamão — 4 a 6','Laranja ou limão — alguns']],
+ ['Verduras e legumes',['Alface — 1 pé','Tomate — 6','Cebola — 4','Cenoura — 4','Pepino — 3','Abobrinha — 2','Brócolis congelado — 1 pacote']],
+ ['Temperos e outros',['Alho, sal, azeite','Cheiro-verde, colorau, pimenta-do-reino','Café','Potes de marmita (se não tiver)']]
+];
+
+/* itens que contam no % de cada dia */
+function itens(s){
+  const [m,n]=SEM[parse(s).getDay()],L=[];
+  T[m].ex.forEach((e,i)=>L.push({id:'m'+i,g:'treino'}));
+  if(n)T[n].ex.forEach((e,i)=>L.push({id:'n'+i,g:'treino'}));
+  HAB.forEach(h=>L.push({id:h[0],g:h[2]}));
+  R.slice(0,4).forEach(r=>L.push({id:'r-'+r.id,g:'dieta'}));
+  return L;
+}
+function score(s){
+  const c=(D.dias[s]||{}).c||{},o={treino:[0,0],dieta:[0,0],hab:[0,0]};
+  for(const it of itens(s)){o[it.g][1]++;if(c[it.id])o[it.g][0]++}
+  const f=k=>o[k][0]/o[k][1],all=(o.treino[0]+o.dieta[0]+o.hab[0])/(o.treino[1]+o.dieta[1]+o.hab[1]);
+  return {treino:f('treino'),dieta:f('dieta'),hab:f('hab'),total:all};
+}
+const diasAte=(de,ate)=>{const L=[];for(let s=de;s<=ate;s=addD(s,1))L.push(s);return L};
+
+/* ---------- topo ---------- */
+D.pesos.sort((a,b)=>a.d<b.d?-1:1);
+const atual=()=>D.pesos.length?D.pesos[D.pesos.length-1].kg:INI_KG;
+const prevData=kg=>new Date(INICIO.getTime()+(INI_KG-kg)/RITMO*6048e5);
+function seq(){
+  let s=HOJE,n=0;
+  if(score(s).total<0.8)s=addD(s,-1);
+  while(s>=INI&&score(s).total>=0.8){n++;s=addD(s,-1)}
+  return n;
+}
+function hero(){
+  const kg=atual(),p=Math.min(100,Math.max(0,(INI_KG-kg)/(INI_KG-META)*100));
+  $('peso-atual').innerHTML=esc(fmtK(kg))+'<small>kg</small>';
+  $('fill').style.width=p+'%';$('pin').style.left=p+'%';
+  $('st-falta').textContent=fmtK(Math.max(0,kg-META))+' kg';
+  $('st-seq').textContent=seq();
+  const f=prevData(META);$('st-meta').textContent=MESES[f.getMonth()]+'/'+String(f.getFullYear()).slice(2);
+  $('hoje-data').textContent=DIAS[NOW.getDay()]+', '+fmtD(NOW);
+}
+
+/* ---------- hoje (ou dia escolhido) ---------- */
+let sel=HOJE;
+const dia=()=>D.dias[sel]||(D.dias[sel]={c:{},m:{}});
+const chk=(id,t,q)=>`<button class="chk${(dia().c||{})[id]?' done':''}" data-c="${id}"><span class="box"></span><span class="t">${esc(t)}</span>${q?`<span class="q">${esc(q)}</span>`:''}</button>`;
+function bloco(k,quando,pre){
+  const t=T[k];
+  return `<div class="blk"><header><div><span class="mut">${quando}</span><h3>${t.n}</h3></div><span class="tag${quando==='Manhã'?' o':''}">${roundTxt(k,sel)}</span></header>${t.ex.map((e,i)=>chk(pre+i,e[0],e[1])).join('')}</div>`;
+}
+function renderHoje(){
+  const d=parse(sel),[m,n]=SEM[d.getDay()];
+  $('d-tit').textContent=sel===HOJE?'Hoje':sel===addD(HOJE,-1)?'Ontem':DIAS[d.getDay()].slice(0,3)+', '+fmtD(d);
+  $('d-prev').disabled=sel<=INI;$('d-next').disabled=sel>=HOJE;
+  const s=score(sel);
+  $('d-sc').innerHTML=[['Treino',s.treino],['Dieta',s.dieta],['Hábitos',s.hab]].map(x=>`<div>${x[0]}<b>${pct(x[1])}</b><div class="bar"><i style="width:${x[1]*100}%"></i></div></div>`).join('');
+  let h=bloco(m,'Manhã','m');
+  if(n)h+=bloco(n,'Noite','n');
+  h+=`<div class="blk"><header><h3>Hábitos do dia</h3></header>${HAB.map(x=>chk(x[0],x[1])).join('')}</div>`;
+  h+=`<h2>Refeições</h2>`;
+  h+=R.map(r=>{const v=(dia().m||{})[r.id]??0;return `<div class="blk"><header><div><h3>${r.t}</h3><span class="mut">${r.k}</span></div></header>
+    <div class="chips">${r.o.map((_,i)=>`<button class="chip${i===v?' sel':''}" data-r="${r.id}" data-i="${i}" aria-label="Opção ${'ABCD'[i]}">${'ABCD'[i]}</button>`).join('')}</div>
+    <div class="meal-t">${esc(r.o[v])}</div>${chk('r-'+r.id,'Comi conforme o plano')}</div>`}).join('');
+  $('hoje').innerHTML=h;
+}
+$('hoje').addEventListener('click',e=>{
+  const c=e.target.closest('[data-c]'),r=e.target.closest('[data-r]'),o=dia();
+  o.c=o.c||{};o.m=o.m||{};
+  if(c){o.c[c.dataset.c]=!o.c[c.dataset.c]}
+  else if(r){o.m[r.dataset.r]=+r.dataset.i}else return;
+  save();renderHoje();hero();
+});
+$('d-prev').addEventListener('click',()=>{if(sel>INI){sel=addD(sel,-1);renderHoje()}});
+$('d-next').addEventListener('click',()=>{if(sel<HOJE){sel=addD(sel,1);renderHoje()}});
+
+/* ---------- treino / comida ---------- */
+$('semana').innerHTML=[1,2,3,4,5,6,0].map(d=>{const[m,n]=SEM[d];return `<div class="day${d===NOW.getDay()?' now':''}"><b>${DIAS[d].slice(0,3)}</b><span>☀ ${T[m].n}</span><span class="mut">${n?'☾ '+T[n].n:'Livre'}</span></div>`}).join('');
+$('fichas').innerHTML=['A','B','C','K','L'].map(k=>`<div class="blk"><header><div><h3>${T[k].n}</h3><span class="mut">${T[k].s}</span></div><span class="tag">${roundTxt(k,HOJE)}</span></header>${T[k].ex.map(e=>`<div class="ex"><span>${e[0]}</span><span>${e[1]}</span></div>`).join('')}</div>`).join('');
+$('cardapio').innerHTML=R.map(r=>`<div class="blk"><header><div><h3>${r.t}</h3><span class="mut">${r.k}</span></div></header>${r.o.map((o,i)=>`<div class="opt"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`).join('');
+function renderMk(){
+  let tot=0,ok=0;
+  $('mercado').innerHTML=M.map((g,gi)=>`<div class="blk"><header><h3>${g[0]}</h3></header>${g[1].map((it,i)=>{const id=gi+'.'+i;tot++;if(D.mk[id])ok++;return `<button class="chk${D.mk[id]?' done':''}" data-k="${id}"><span class="box"></span><span class="t">${esc(it)}</span></button>`}).join('')}</div>`).join('');
+  $('mk-count').textContent=`${ok} de ${tot} itens no carrinho`;
+}
+$('mercado').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;D.mk[b.dataset.k]=!D.mk[b.dataset.k];save();renderMk()});
+$('mk-reset').addEventListener('click',()=>{D.mk={};save();renderMk()});
+
+/* ---------- evolução ---------- */
+let per=0,calSel=HOJE<INI?INI:HOJE;
+function renderEvo(){
+  const fim=HOJE<INI?INI:HOJE;
+  let de=per?addD(fim,-(per-1)):INI;if(de<INI)de=INI;
+  const L=diasAte(de,fim),S=L.map(score),avg=k=>S.reduce((a,s)=>a+s[k],0)/S.length;
+  $('k-tr').textContent=pct(avg('treino'));$('k-di').textContent=pct(avg('dieta'));$('k-ha').textContent=pct(avg('hab'));
+  $('k-dias').textContent=S.filter(s=>s.treino===1).length+'/'+L.length;
+  /* calendário */
+  let h='',cur=parse(INI);cur.setDate(1);
+  const last=parse(fim);
+  while(cur<=last){
+    const y=cur.getFullYear(),mo=cur.getMonth(),n=new Date(y,mo+1,0).getDate(),off=(cur.getDay()+6)%7;
+    h+=`<div class="cal-m">${MESL[mo]} ${y}</div><div class="cal">${['S','T','Q','Q','S','S','D'].map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(off)}`;
+    for(let d=1;d<=n;d++){
+      const s=ymd(new Date(y,mo,d));
+      if(s<INI||s>HOJE){h+=`<button class="fut" disabled>${d}</button>`;continue}
+      const t=score(s).total,p=Math.round(t*100);
+      h+=`<button data-s="${s}" style="--p:${p}" class="${t===0?'miss':''}${p>=60?' hi':''}${s===calSel?' sel':''}" aria-label="${d}: ${p}%">${d}</button>`;
+    }
+    h+='</div>';cur=new Date(y,mo+1,1);
+  }
+  $('cal').innerHTML=h;
+  const cs=score(calSel),cd=parse(calSel),[m,nn]=SEM[cd.getDay()];
+  $('det').innerHTML=`<b>${DIAS[cd.getDay()]}, ${fmtD(cd)}</b> <span class="mut">· ${T[m].n}${nn?' + '+T[nn].n:''}</span>`+
+    [['Treino',cs.treino],['Dieta',cs.dieta],['Hábitos',cs.hab]].map(x=>`<div class="r"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]*100}%"></i></div><b>${pct(x[1])}</b></div>`).join('')+
+    `<div class="row"><button class="btn" id="det-ed">Ver / editar este dia</button></div>`;
+  /* semanas */
+  const W=[];for(let s=INI;s<=fim;s=addD(s,7)){const e=addD(s,6)>fim?fim:addD(s,6),SS=diasAte(s,e).map(score);W.push({s,e,t:SS.reduce((a,x)=>a+x.treino,0)/SS.length,d:SS.reduce((a,x)=>a+x.dieta,0)/SS.length})}
+  $('wk').innerHTML=W.reverse().map((w,i)=>`<div><div class="l">Semana ${W.length-i}<span>${fmtD(parse(w.s))}–${fmtD(parse(w.e))}</span></div><div class="b"><div><div class="bar"><i style="width:${w.t*100}%"></i></div><em>${pct(w.t)}</em></div><div><div class="bar"><i class="d" style="width:${w.d*100}%"></i></div><em>${pct(w.d)}</em></div></div></div>`).join('');
+  renderPeso();
+}
+$('per').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;per=+b.dataset.p;document.querySelectorAll('#per button').forEach(x=>x.classList.toggle('on',x===b));renderEvo()});
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;calSel=b.dataset.s;renderEvo()});
+$('det').addEventListener('click',e=>{if(e.target.id==='det-ed'){sel=calSel;aba('hoje');renderHoje()}});
+
+/* ---------- peso ---------- */
+const s=$('graf');
+function draw(){
+  const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const L=34,Rr=10,Tp=10,B=26,x0=INICIO.getTime(),x1=new Date(2027,6,31).getTime(),y0=68,y1=88;
+  const X=t=>L+(t-x0)/(x1-x0)*(W-L-Rr),Y=k=>Tp+(y1-k)/(y1-y0)*(H-Tp-B);
+  let g='';
+  for(let k=70;k<=86;k+=4)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(k)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${k}</text>`;
+  for(let m=1;m<8;m+=W<420?2:1){const d=new Date(2026,11+m,1);g+=`<text x="${X(d.getTime())}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${MESES[d.getMonth()]}</text>`}
+  g+=`<line x1="${X(x0)}" y1="${Y(INI_KG)}" x2="${X(prevData(META).getTime())}" y2="${Y(META)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(META)}" y2="${Y(META)}" stroke="var(--acc)" stroke-width="1.5"/><text x="${W-Rr}" y="${Y(META)-6}" text-anchor="end" font-size="12" font-weight="600" fill="var(--acc)">meta 70</text>`;
+  const pts=D.pesos.map(p=>[Math.max(L,X(parse(p.d).getTime())),Y(Math.min(y1,Math.max(y0,p.kg)))]);
+  if(pts.length>1)g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
+  g+=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>`).join('');
+  s.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+function renderPeso(){
+  const kg=atual();
+  $('marcos').innerHTML=[82,78,74,70].map(m=>`<tr><td>${m} kg</td><td class="n">${fmtD(prevData(m))} ${prevData(m).getFullYear()}</td><td class="n">${kg<=m?'<b style="color:var(--acc)">Batida</b>':'faltam '+fmtK(kg-m)}</td></tr>`).join('');
+  const P=D.pesos.slice().reverse();
+  $('hist').innerHTML=P.map((p,i)=>{const pr=P[i+1],dv=pr?p.kg-pr.kg:null;return `<tr><td>${esc(fmtD(parse(p.d)))} ${esc(p.d.slice(0,4))}</td><td class="n">${esc(fmtK(p.kg))} kg</td><td class="n">${dv===null?'—':(dv>0?'+':'')+esc(dv.toFixed(1).replace('.',','))}</td><td class="n"><button class="del" data-d="${esc(p.d)}" aria-label="Apagar">×</button></td></tr>`}).join('');
+  hero();draw();
+}
+$('in-dt').value=HOJE;
+$('f-peso').addEventListener('submit',e=>{
+  e.preventDefault();
+  const kg=parseFloat(String($('in-kg').value).replace(',','.')),d=$('in-dt').value;
+  if(!(kg>30&&kg<250)||!d)return;
+  D.pesos=D.pesos.filter(p=>p.d!==d);D.pesos.push({d,kg:Math.round(kg*10)/10});D.pesos.sort((a,b)=>a.d<b.d?-1:1);
+  $('in-kg').value='';save();renderPeso();
+});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;D.pesos=D.pesos.filter(p=>p.d!==b.dataset.d);save();renderPeso()});
+
+/* ---------- backup ---------- */
+$('bk-copy').addEventListener('click',async()=>{
+  const t=JSON.stringify(D);$('bk-txt').value=t;
+  try{await navigator.clipboard.writeText(t);$('bk-msg').textContent='Backup copiado. Cole num lugar seguro.'}
+  catch(e){$('bk-txt').select();$('bk-msg').textContent='Texto selecionado acima: copie manualmente.'}
+});
+$('bk-load').addEventListener('click',()=>{
+  try{const v=JSON.parse($('bk-txt').value);if(!v||!v.dias||!Array.isArray(v.pesos))throw 0;D={dias:v.dias,pesos:v.pesos,mk:v.mk||{}};save();renderAll();$('bk-msg').textContent='Dados restaurados.'}
+  catch(e){$('bk-msg').textContent='Backup inválido. Cole o texto completo.'}
+});
+
+/* ---------- abas ---------- */
+function aba(t){
+  if(!$('t-'+t))t='hoje';
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  if(t==='evo')renderEvo();
+  window.scrollTo(0,0);
+}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)aba(b.dataset.t)});
+function renderAll(){renderHoje();renderMk();renderEvo();hero()}
+
+renderAll();
+aba(location.hash.slice(1)||'hoje');
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
